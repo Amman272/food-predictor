@@ -176,12 +176,16 @@ function Dashboard() {
     }],
   } : null;
 
-  const allFoodsChartData = allFoodsPrediction ? {
-    labels: allFoodsPrediction.map(p => `${FOOD_EMOJI[p.food_item] || '🍽️'} ${p.food_item}`),
+  const filteredAllFoods = allFoodsPrediction
+    ? allFoodsPrediction.filter(p => p.food_item !== 'Meals')
+    : null;
+
+  const allFoodsChartData = filteredAllFoods ? {
+    labels: filteredAllFoods.map(p => `${FOOD_EMOJI[p.food_item] || '🍽️'} ${p.food_item}`),
     datasets: [{
       label: 'Predicted Plates',
-      data: allFoodsPrediction.map(p => p.predicted_quantity),
-      backgroundColor: orangePalette.slice(0, allFoodsPrediction.length),
+      data: filteredAllFoods.map(p => p.predicted_quantity),
+      backgroundColor: orangePalette.slice(0, filteredAllFoods.length),
       borderRadius: 8,
       borderSkipped: false,
     }],
@@ -215,6 +219,9 @@ function Dashboard() {
   const horizontalBarOptions = {
     ...barOptions,
     indexAxis: 'y',
+    layout: {
+      padding: { right: 40 } // extra space for labels
+    },
     scales: {
       x: {
         grid: { color: '#f0f0f0' },
@@ -225,6 +232,23 @@ function Dashboard() {
         ticks: { color: '#444', font: { size: 13, weight: '600' } },
       },
     },
+  };
+
+  const dataLabelPlugin = {
+    id: 'dataLabelPlugin',
+    afterDatasetsDraw(chart) {
+      const { ctx, data } = chart;
+      ctx.save();
+      chart.getDatasetMeta(0).data.forEach((datapoint, index) => {
+        const value = data.datasets[0].data[index];
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.fillStyle = '#444';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(value, datapoint.x + 10, datapoint.y);
+      });
+      ctx.restore();
+    }
   };
 
   const doughnutOptions = {
@@ -300,7 +324,7 @@ function Dashboard() {
                 <div className="form-group">
                   <label htmlFor="temp">🌡️ Temperature: <span className="temp-value">{form.temp}°C</span></label>
                   <div className="slider-container">
-                    <span className="slider-label">10°</span>
+                    <span className="slider-label">20°</span>
                     <input
                       id="temp"
                       type="range"
@@ -308,11 +332,11 @@ function Dashboard() {
                       className="temp-slider"
                       value={form.temp}
                       onChange={handleChange}
-                      min={10}
-                      max={50}
+                      min={20}
+                      max={45}
                       step={0.5}
                     />
-                    <span className="slider-label">50°</span>
+                    <span className="slider-label">45°</span>
                   </div>
                 </div>
                 <div className="form-group">
@@ -385,8 +409,8 @@ function Dashboard() {
                     className="temp-slider"
                     value={bulkForm.temp}
                     onChange={handleBulkChange}
-                    min={10}
-                    max={50}
+                    min={20}
+                    max={45}
                     step={0.5}
                   />
                 </div>
@@ -406,7 +430,7 @@ function Dashboard() {
             {allFoodsChartData && (
               <div className="all-foods-chart-wrapper animate-in">
                 <div className="chart-container chart-extra-tall">
-                  <Bar data={allFoodsChartData} options={horizontalBarOptions} />
+                  <Bar data={allFoodsChartData} options={horizontalBarOptions} plugins={[dataLabelPlugin]} />
                 </div>
               </div>
             )}
@@ -431,7 +455,7 @@ function Dashboard() {
           <div className="chart-card">
             <h3>🏆 Most Popular Items</h3>
             <div className="chart-container chart-tall">
-              {popularChartData ? <Bar data={popularChartData} options={horizontalBarOptions} /> : <p>Loading...</p>}
+              {popularChartData ? <Bar data={popularChartData} options={horizontalBarOptions} plugins={[dataLabelPlugin]} /> : <p>Loading...</p>}
             </div>
           </div>
           <div className="chart-card">
