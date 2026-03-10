@@ -79,6 +79,44 @@ def predict(req: PredictionRequest):
         raise HTTPException(status_code=400, detail=f"Invalid input: {str(e)}")
 
 
+# ── Request schema for bulk predict ────────────────────────────
+class BulkPredictionRequest(BaseModel):
+    day: str
+    meal_time: str
+    weather: str
+    temp: float
+    event: int
+
+
+# ── POST /predict-all — predict all food items at once ─────────
+@app.post("/predict-all")
+def predict_all(req: BulkPredictionRequest):
+    if model is None or encoders is None:
+        raise HTTPException(status_code=500, detail="Model not loaded. Run model.py first.")
+
+    food_items = list(encoders["food_item"].classes_)
+    results = []
+
+    try:
+        for food in food_items:
+            encoded = {
+                "day": encoders["day"].transform([req.day])[0],
+                "meal_time": encoders["meal_time"].transform([req.meal_time])[0],
+                "food_item": encoders["food_item"].transform([food])[0],
+                "weather": encoders["weather"].transform([req.weather])[0],
+                "temp": req.temp,
+                "event": req.event,
+            }
+            features = pd.DataFrame([encoded])
+            prediction = model.predict(features)[0]
+            results.append({"food_item": food, "predicted_quantity": int(round(prediction))})
+
+        results.sort(key=lambda x: x["predicted_quantity"], reverse=True)
+        return {"predictions": results}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid input: {str(e)}")
+
+
 # ── GET /trends — avg demand by day of week ────────────────────
 @app.get("/trends")
 def get_trends():

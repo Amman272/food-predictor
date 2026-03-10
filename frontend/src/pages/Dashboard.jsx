@@ -17,6 +17,21 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tool
 
 const API = 'http://localhost:8000';
 
+// ── Emoji maps ──────────────────────────────────────────────────
+const DAY_EMOJI = {
+  Monday: '📅', Tuesday: '🔥', Wednesday: '💪', Thursday: '⭐',
+  Friday: '🎉', Saturday: '🌟', Sunday: '☀️'
+};
+const MEAL_EMOJI = { Breakfast: '🌅', Lunch: '☀️', Dinner: '🌙' };
+const FOOD_EMOJI = {
+  'Idli': '🫓', 'Dosa': '🥞', 'Vada': '🍩', 'Poha': '🍚', 'Upma': '🥣',
+  'Meals': '🍽️', 'Biryani': '🍚', 'Curd Rice': '🥛', 'Sambar Rice': '🍛',
+  'Chapati': '🫓', 'Parotta': '🥙', 'Fried Rice': '🍳',
+  'Paneer Butter Masala': '🧈', 'Chicken Curry': '🍗', 'Pongal': '🍲'
+};
+const WEATHER_EMOJI = { Sunny: '☀️', Rainy: '🌧️', Cloudy: '☁️' };
+const EVENT_EMOJI = { 0: '❌ No', 1: '🎊 Yes' };
+
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MEAL_TIMES = ['Breakfast', 'Lunch', 'Dinner'];
 const FOOD_ITEMS = [
@@ -40,6 +55,17 @@ function Dashboard() {
   });
   const [prediction, setPrediction] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  // All-foods state
+  const [bulkForm, setBulkForm] = useState({
+    day: 'Monday',
+    meal_time: 'Lunch',
+    weather: 'Sunny',
+    temp: 30,
+    event: 0,
+  });
+  const [allFoodsPrediction, setAllFoodsPrediction] = useState(null);
+  const [bulkLoading, setBulkLoading] = useState(false);
 
   // Chart data
   const [trends, setTrends] = useState(null);
@@ -80,9 +106,32 @@ function Dashboard() {
     }
   };
 
+  const handlePredictAll = async (e) => {
+    e.preventDefault();
+    setBulkLoading(true);
+    setAllFoodsPrediction(null);
+    try {
+      const res = await axios.post(`${API}/predict-all`, bulkForm);
+      setAllFoodsPrediction(res.data.predictions);
+    } catch (err) {
+      console.error('Bulk prediction error:', err);
+      alert('Prediction failed. Is the backend running?');
+    } finally {
+      setBulkLoading(false);
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({
+      ...prev,
+      [name]: name === 'temp' ? parseFloat(value) : name === 'event' ? parseInt(value) : value,
+    }));
+  };
+
+  const handleBulkChange = (e) => {
+    const { name, value } = e.target;
+    setBulkForm((prev) => ({
       ...prev,
       [name]: name === 'temp' ? parseFloat(value) : name === 'event' ? parseInt(value) : value,
     }));
@@ -96,7 +145,7 @@ function Dashboard() {
   ];
 
   const trendChartData = trends ? {
-    labels: trends.labels,
+    labels: trends.labels.map(d => `${DAY_EMOJI[d]} ${d}`),
     datasets: [{
       label: 'Avg. Quantity Sold',
       data: trends.values,
@@ -107,7 +156,7 @@ function Dashboard() {
   } : null;
 
   const popularChartData = popular ? {
-    labels: popular.labels,
+    labels: popular.labels.map(f => `${FOOD_EMOJI[f] || '🍽️'} ${f}`),
     datasets: [{
       label: 'Total Quantity Sold',
       data: popular.values,
@@ -118,12 +167,23 @@ function Dashboard() {
   } : null;
 
   const mealChartData = mealComp ? {
-    labels: mealComp.labels,
+    labels: mealComp.labels.map(m => `${MEAL_EMOJI[m] || ''} ${m}`),
     datasets: [{
       data: mealComp.values,
       backgroundColor: ['#FF6B35', '#E85D04', '#FFB347'],
       borderWidth: 3,
       borderColor: '#fff',
+    }],
+  } : null;
+
+  const allFoodsChartData = allFoodsPrediction ? {
+    labels: allFoodsPrediction.map(p => `${FOOD_EMOJI[p.food_item] || '🍽️'} ${p.food_item}`),
+    datasets: [{
+      label: 'Predicted Plates',
+      data: allFoodsPrediction.map(p => p.predicted_quantity),
+      backgroundColor: orangePalette.slice(0, allFoodsPrediction.length),
+      borderRadius: 8,
+      borderSkipped: false,
     }],
   } : null;
 
@@ -155,6 +215,16 @@ function Dashboard() {
   const horizontalBarOptions = {
     ...barOptions,
     indexAxis: 'y',
+    scales: {
+      x: {
+        grid: { color: '#f0f0f0' },
+        ticks: { color: '#666', font: { size: 12 } },
+      },
+      y: {
+        grid: { display: false },
+        ticks: { color: '#444', font: { size: 13, weight: '600' } },
+      },
+    },
   };
 
   const doughnutOptions = {
@@ -200,56 +270,61 @@ function Dashboard() {
             <form onSubmit={handlePredict}>
               <div className="form-row">
                 <div className="form-group">
-                  <label htmlFor="day">Day</label>
+                  <label htmlFor="day">📅 Day</label>
                   <select id="day" name="day" value={form.day} onChange={handleChange}>
-                    {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
+                    {DAYS.map((d) => <option key={d} value={d}>{DAY_EMOJI[d]} {d}</option>)}
                   </select>
                 </div>
                 <div className="form-group">
-                  <label htmlFor="meal_time">Meal Time</label>
+                  <label htmlFor="meal_time">🍽️ Meal Time</label>
                   <select id="meal_time" name="meal_time" value={form.meal_time} onChange={handleChange}>
-                    {MEAL_TIMES.map((m) => <option key={m} value={m}>{m}</option>)}
+                    {MEAL_TIMES.map((m) => <option key={m} value={m}>{MEAL_EMOJI[m]} {m}</option>)}
                   </select>
                 </div>
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label htmlFor="food_item">Food Item</label>
+                  <label htmlFor="food_item">🍛 Food Item</label>
                   <select id="food_item" name="food_item" value={form.food_item} onChange={handleChange}>
-                    {FOOD_ITEMS.map((f) => <option key={f} value={f}>{f}</option>)}
+                    {FOOD_ITEMS.map((f) => <option key={f} value={f}>{FOOD_EMOJI[f]} {f}</option>)}
                   </select>
                 </div>
                 <div className="form-group">
-                  <label htmlFor="weather">Weather</label>
+                  <label htmlFor="weather">🌤️ Weather</label>
                   <select id="weather" name="weather" value={form.weather} onChange={handleChange}>
-                    {WEATHERS.map((w) => <option key={w} value={w}>{w}</option>)}
+                    {WEATHERS.map((w) => <option key={w} value={w}>{WEATHER_EMOJI[w]} {w}</option>)}
                   </select>
                 </div>
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label htmlFor="temp">Temperature (°C)</label>
-                  <input
-                    id="temp"
-                    type="number"
-                    name="temp"
-                    value={form.temp}
-                    onChange={handleChange}
-                    min={0}
-                    max={50}
-                    step={0.5}
-                  />
+                  <label htmlFor="temp">🌡️ Temperature: <span className="temp-value">{form.temp}°C</span></label>
+                  <div className="slider-container">
+                    <span className="slider-label">10°</span>
+                    <input
+                      id="temp"
+                      type="range"
+                      name="temp"
+                      className="temp-slider"
+                      value={form.temp}
+                      onChange={handleChange}
+                      min={10}
+                      max={50}
+                      step={0.5}
+                    />
+                    <span className="slider-label">50°</span>
+                  </div>
                 </div>
                 <div className="form-group">
-                  <label htmlFor="event">Special Event</label>
+                  <label htmlFor="event">🎊 Special Event</label>
                   <select id="event" name="event" value={form.event} onChange={handleChange}>
-                    <option value={0}>No</option>
-                    <option value={1}>Yes</option>
+                    <option value={0}>{EVENT_EMOJI[0]}</option>
+                    <option value={1}>{EVENT_EMOJI[1]}</option>
                   </select>
                 </div>
               </div>
               <button type="submit" className={`btn btn-primary btn-block ${loading ? 'btn-loading' : ''}`} disabled={loading}>
-                {loading ? <span className="spinner"></span> : 'Predict Quantity →'}
+                {loading ? <span className="spinner"></span> : '🔮 Predict Quantity →'}
               </button>
             </form>
           </div>
@@ -257,21 +332,89 @@ function Dashboard() {
           <div className="predict-result-card">
             {prediction !== null ? (
               <div className="result-display animate-in">
-                <div className="result-icon">🍽️</div>
+                <div className="result-icon">{FOOD_EMOJI[form.food_item] || '🍽️'}</div>
                 <div className="result-qty">{prediction}</div>
                 <div className="result-label">plates to prepare</div>
                 <div className="result-details">
-                  <span>{form.food_item}</span>
+                  <span>{FOOD_EMOJI[form.food_item]} {form.food_item}</span>
                   <span>•</span>
-                  <span>{form.meal_time}</span>
+                  <span>{MEAL_EMOJI[form.meal_time]} {form.meal_time}</span>
                   <span>•</span>
-                  <span>{form.day}</span>
+                  <span>{DAY_EMOJI[form.day]} {form.day}</span>
                 </div>
               </div>
             ) : (
               <div className="result-placeholder">
                 <div className="placeholder-icon">📋</div>
                 <p>Fill in the form and click <strong>Predict</strong> to see the estimated demand.</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ── All Foods Demand Section ──────────────────────────── */}
+        <section className="all-foods-section">
+          <div className="all-foods-card">
+            <h2>📊 All Foods Demand Forecast</h2>
+            <p className="card-desc">See predicted demand for all 15 items at once for a specific scenario</p>
+            <form className="all-foods-form" onSubmit={handlePredictAll}>
+              <div className="form-row-inline">
+                <div className="form-group-mini">
+                  <label>📅 Day</label>
+                  <select name="day" value={bulkForm.day} onChange={handleBulkChange}>
+                    {DAYS.map((d) => <option key={d} value={d}>{DAY_EMOJI[d]} {d}</option>)}
+                  </select>
+                </div>
+                <div className="form-group-mini">
+                  <label>🍽️ Meal</label>
+                  <select name="meal_time" value={bulkForm.meal_time} onChange={handleBulkChange}>
+                    {MEAL_TIMES.map((m) => <option key={m} value={m}>{MEAL_EMOJI[m]} {m}</option>)}
+                  </select>
+                </div>
+                <div className="form-group-mini">
+                  <label>🌤️ Weather</label>
+                  <select name="weather" value={bulkForm.weather} onChange={handleBulkChange}>
+                    {WEATHERS.map((w) => <option key={w} value={w}>{WEATHER_EMOJI[w]} {w}</option>)}
+                  </select>
+                </div>
+                <div className="form-group-mini">
+                  <label>🌡️ {bulkForm.temp}°C</label>
+                  <input
+                    type="range"
+                    name="temp"
+                    className="temp-slider"
+                    value={bulkForm.temp}
+                    onChange={handleBulkChange}
+                    min={10}
+                    max={50}
+                    step={0.5}
+                  />
+                </div>
+                <div className="form-group-mini">
+                  <label>🎊 Event</label>
+                  <select name="event" value={bulkForm.event} onChange={handleBulkChange}>
+                    <option value={0}>❌ No</option>
+                    <option value={1}>🎊 Yes</option>
+                  </select>
+                </div>
+                <button type="submit" className={`btn btn-primary btn-predict-all ${bulkLoading ? 'btn-loading' : ''}`} disabled={bulkLoading}>
+                  {bulkLoading ? <span className="spinner"></span> : '⚡ Predict All'}
+                </button>
+              </div>
+            </form>
+
+            {allFoodsChartData && (
+              <div className="all-foods-chart-wrapper animate-in">
+                <div className="chart-container chart-extra-tall">
+                  <Bar data={allFoodsChartData} options={horizontalBarOptions} />
+                </div>
+              </div>
+            )}
+
+            {!allFoodsPrediction && (
+              <div className="all-foods-placeholder">
+                <span>🍛</span>
+                <p>Select conditions above and click <strong>Predict All</strong> to see demand for every food item</p>
               </div>
             )}
           </div>

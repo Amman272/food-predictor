@@ -913,6 +913,158 @@ body {
 }
 
 
+/* ── Temperature Slider ───────────────────────── */
+.temp-value {
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.slider-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.slider-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+  min-width: 28px;
+}
+
+.temp-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #FFB347, #FF6B35, #DC2F02);
+  outline: none;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.temp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--primary);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+  transition: var(--transition);
+}
+
+.temp-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  box-shadow: 0 4px 16px rgba(255, 107, 53, 0.4);
+}
+
+.temp-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--primary);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+}
+
+/* ── All Foods Demand Section ─────────────────── */
+.all-foods-section {
+  margin-bottom: 36px;
+}
+
+.all-foods-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  box-shadow: var(--shadow);
+}
+
+.all-foods-card h2 {
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.form-row-inline {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.form-group-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 120px;
+}
+
+.form-group-mini label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.form-group-mini select,
+.form-group-mini input[type="range"] {
+  padding: 10px 12px;
+  border: 2px solid #eee;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  outline: none;
+  transition: var(--transition);
+}
+
+.form-group-mini select:focus {
+  border-color: var(--primary);
+}
+
+.btn-predict-all {
+  padding: 10px 24px;
+  font-size: 14px;
+  white-space: nowrap;
+  height: fit-content;
+}
+
+.all-foods-chart-wrapper {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.chart-extra-tall {
+  height: 500px;
+}
+
+.all-foods-placeholder {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+}
+
+.all-foods-placeholder span {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 12px;
+  opacity: 0.4;
+}
+
+.all-foods-placeholder p {
+  font-size: 14px;
+}
+
+
 /* ── Responsive ───────────────────────────────── */
 @media (max-width: 900px) {
   .hero {
@@ -937,4 +1089,6 @@ body {
   .navbar { padding: 14px 20px; }
   .navbar .nav-links a { display: none; }
   .dashboard-content { padding: 24px 16px; }
+  .form-row-inline { flex-direction: column; }
+  .form-group-mini { min-width: 100%; }
 }
